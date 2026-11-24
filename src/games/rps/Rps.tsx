@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Segmented } from "../../components/Segmented";
 import { useStoredState } from "../../hooks/useStoredState";
 import { DEFAULT_RPS, KEYS, rpsSettingsSchema } from "../../lib/storage";
@@ -44,8 +45,24 @@ function describeRound(round: Round): string {
 }
 
 export function Rps({ rng = Math.random }: Props) {
-  const [settings, setSettings] = useStoredState(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS);
-  const [rounds, setRounds] = useState<Round[]>([]);
+  const [state, setState] = useStoredState(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS);
+  const { rounds } = state;
+  const settings = state;
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const setSettings = useCallback(
+    (patch: Partial<Pick<typeof state, "model" | "order" | "showPrediction">>) =>
+      setState((prev) => ({ ...prev, ...patch })),
+    [setState],
+  );
+  const setRounds = useCallback(
+    (update: Round[] | ((prev: Round[]) => Round[])) =>
+      setState((prev) => ({
+        ...prev,
+        rounds: typeof update === "function" ? update(prev.rounds) : update,
+      })),
+    [setState],
+  );
 
   // The model is rebuilt from the player's history, so switching models keeps what the player has shown so far.
   const { predictor, prediction } = useMemo(() => {
@@ -63,7 +80,7 @@ export function Rps({ rng = Math.random }: Props) {
       const { bot, prediction: seen } = chooseBotMove(predictor, rng);
       setRounds((prev) => [...prev, buildRound(seen, bot, move)]);
     },
-    [predictor, rng],
+    [predictor, rng, setRounds],
   );
 
   useEffect(() => {
@@ -204,12 +221,24 @@ export function Rps({ rng = Math.random }: Props) {
               />
               Show what the bot expects
             </label>
-            <button type="button" className="button" onClick={() => setRounds([])}>
+            <button type="button" className="button" onClick={() => setConfirmClear(true)}>
               Reset stats
             </button>
           </div>
         </div>
       </div>
+      {confirmClear ? (
+        <ConfirmDialog
+          title="Clear saved history?"
+          message="This clears the rounds, the score, and what the bot has learned in this browser. It cannot be undone."
+          confirmLabel="Clear history"
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={() => {
+            setRounds([]);
+            setConfirmClear(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

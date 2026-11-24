@@ -98,6 +98,38 @@ describe("rock-paper-scissors UI", () => {
     await user.click(screen.getByRole("checkbox", { name: "Show what the bot expects" }));
     expect(screen.queryByRole("heading", { name: "What the bot expects" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reset stats" }));
+    expect(screen.getByRole("dialog", { name: "Clear saved history?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Clear history" }));
+    expect(stat("Rounds")).toBe("0");
+    expect(screen.getByRole("status")).toHaveTextContent("Pick a move to start");
+    expect(JSON.parse(localStorage.getItem(KEYS.rps) ?? "{}").rounds).toEqual([]);
+  });
+
+  it("restores rounds after a remount and cancel leaves the history in place", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderRps();
+    await user.keyboard("rrr");
+    expect(stat("Rounds")).toBe("3");
+    const stored = JSON.parse(localStorage.getItem(KEYS.rps) ?? "{}") as { rounds: unknown[] };
+    expect(stored.rounds).toHaveLength(3);
+    unmount();
+
+    const again = renderRps();
+    expect(stat("Rounds")).toBe("3");
+    expect(screen.getByRole("status")).toHaveTextContent("You played Rock");
+
+    await user.click(screen.getByRole("button", { name: "Reset stats" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(stat("Rounds")).toBe("3");
+    expect(JSON.parse(localStorage.getItem(KEYS.rps) ?? "{}").rounds).toHaveLength(3);
+
+    again.unmount();
+    localStorage.setItem(
+      KEYS.rps,
+      JSON.stringify({ model: "markov", order: 2, showPrediction: true, rounds: "nope" }),
+    );
+    renderRps();
     expect(stat("Rounds")).toBe("0");
     expect(screen.getByRole("status")).toHaveTextContent("Pick a move to start");
   });

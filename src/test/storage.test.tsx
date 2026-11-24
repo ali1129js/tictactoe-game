@@ -34,6 +34,42 @@ describe("readStored / writeStored", () => {
     expect(readStored(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS)).toEqual(DEFAULT_RPS);
   });
 
+  it("restores a valid RPS history and falls back when rounds are corrupt", () => {
+    const rounds = [
+      {
+        player: "rock",
+        bot: "paper",
+        outcome: "bot",
+        prediction: { probs: { rock: 1 / 3, paper: 1 / 3, scissors: 1 / 3 }, source: "frequency" },
+        expected: null,
+        confidence: 1 / 3,
+      },
+    ] as const;
+    writeStored(KEYS.rps, { model: "frequency", order: 2, showPrediction: false, rounds });
+    const loaded = readStored(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS);
+    expect(loaded.model).toBe("frequency");
+    expect(loaded.showPrediction).toBe(false);
+    expect(loaded.rounds).toEqual(rounds);
+
+    // Older saves without rounds still load, with an empty history.
+    localStorage.setItem(
+      KEYS.rps,
+      JSON.stringify({ model: "frequency", order: 1, showPrediction: true }),
+    );
+    expect(readStored(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS)).toEqual({
+      model: "frequency",
+      order: 1,
+      showPrediction: true,
+      rounds: [],
+    });
+
+    localStorage.setItem(
+      KEYS.rps,
+      JSON.stringify({ model: "markov", order: 2, showPrediction: true, rounds: "nope" }),
+    );
+    expect(readStored(KEYS.rps, rpsSettingsSchema, DEFAULT_RPS)).toEqual(DEFAULT_RPS);
+  });
+
   it("does not throw when storage is unavailable", () => {
     const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
