@@ -4,6 +4,10 @@ Two classic games against AI you can watch thinking, rebuilt in 2026 from two 20
 (`tictactoe-game` and `rps-game`). React 19, TypeScript in strict mode, Vite. No backend, no
 tracking, no external requests.
 
+Live app: https://ali1129js.github.io/tictactoe-game/
+
+See [docs/LEARN.md](docs/LEARN.md) for how minimax compares to alpha-beta, and how the RPS Markov model backs off to shorter contexts.
+
 ## The games
 
 ### Tic-tac-toe: an AI that cannot lose

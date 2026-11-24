@@ -1,0 +1,15 @@
+# Learning notes
+
+Short explanations of the ideas this project actually uses, and why they matter. Each one points at a file.
+
+## Minimax versus alpha-beta
+
+Tic-tac-toe is small enough that the AI can search the whole game tree and never lose. Plain minimax (`minimaxValue` in `src/lib/ttt/minimax.ts`) looks at every legal continuation and scores a win as `10 − plies` and a loss as `plies − 10`, so it prefers a fast win and a slow loss. Alpha-beta (`alphaBetaValue`) returns the same score and the same best move, but it stops a branch as soon as a better alternative already exists (`alpha >= beta`). From the empty board that is 34,202 positions instead of 549,945. Each root move is searched with a fresh full window so the two algorithms can be compared move by move; that comparison is tested in every reachable position.
+
+See `src/lib/ttt/minimax.ts` and `src/test/ttt.test.ts`.
+
+## Markov backoff in rock-paper-scissors
+
+The pattern model is an n-gram over the player's last 1, 2 or 3 moves. After each throw it updates every context length it can form. When it has to predict, it starts at the longest context and only uses a row that has been seen at least twice (`MIN_OBSERVATIONS`). If the long pattern is still rare it backs off to a shorter one, and if none of those are trusted it falls back to the frequency model (how often each move has been played, with Laplace smoothing and a slow decay). That is how it can catch a cycle such as R, P, S, R, P, S without inventing a pattern from a single example.
+
+See `MarkovPredictor` in `src/lib/rps/models.ts`.
