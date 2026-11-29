@@ -27,7 +27,7 @@ describe("tic-tac-toe UI", () => {
     await user.click(screen.getByRole("button", { name: "top left, empty" }));
     expect(screen.getByRole("button", { name: "top left, X" })).toBeInTheDocument();
     await waitFor(() => expect(symbols().filter((s) => s === "O")).toHaveLength(1));
-    expect(status()).toBe("Your turn (X).");
+    expect(status()).toBe("Your turn (X). AI played centre.");
     // A perfect AI answers a corner opening in the centre.
     expect(screen.getByRole("button", { name: "centre, O" })).toBeInTheDocument();
   });
@@ -49,7 +49,49 @@ describe("tic-tac-toe UI", () => {
     );
     renderGame();
     await waitFor(() => expect(symbols().filter((s) => s === "X")).toHaveLength(1));
-    expect(status()).toBe("Your turn (O).");
+    expect(status()).toMatch(/^Your turn \(O\)\. AI played .+\.$/);
+    expect(screen.getByLabelText("Scoreboard").textContent).toContain("You (O)");
+  });
+
+  it("switches to AI first from Settings, announces the opening, and keeps the why panel consistent", async () => {
+    const user = userEvent.setup();
+    renderGame();
+    await user.click(screen.getByRole("checkbox", { name: "Show why the AI moved" }));
+    await user.click(
+      within(screen.getByRole("group", { name: "Who moves first" })).getByRole("button", {
+        name: "AI",
+      }),
+    );
+    await waitFor(() => expect(symbols().filter((s) => s === "X")).toHaveLength(1));
+    expect(symbols().filter((s) => s === "O")).toHaveLength(0);
+    const played = cells().find((c) => /, X$/.exec(c.getAttribute("aria-label") ?? ""));
+    const square = (played?.getAttribute("aria-label") ?? "").replace(/, X$/, "");
+    expect(square).not.toBe("");
+    expect(status()).toBe(`Your turn (O). AI played ${square}.`);
+    const panel = screen
+      .getByRole("heading", { name: "Why the AI played that" })
+      .closest("section");
+    expect(panel).not.toBeNull();
+    expect(panel?.textContent).toContain(`AI (X) played ${square}`);
+  });
+
+  it("starts as O on Random and can be played with the keyboard after the AI opens", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      KEYS.ttt,
+      JSON.stringify({ difficulty: "random", first: "ai", showWhy: false }),
+    );
+    renderGame(11);
+    await waitFor(() => expect(symbols().filter((s) => s === "X")).toHaveLength(1));
+    expect(status()).toMatch(/^Your turn \(O\)\. AI played .+\.$/);
+    expect(screen.getByRole("button", { name: "Random" })).toHaveAttribute("aria-pressed", "true");
+    const empty = cells().find((c) => c.getAttribute("aria-disabled") === "false");
+    expect(empty).toBeDefined();
+    empty?.focus();
+    await user.keyboard("{Enter}");
+    expect(symbols().filter((s) => s === "O")).toHaveLength(1);
+    await waitFor(() => expect(symbols().filter((s) => s === "X")).toHaveLength(2));
+    expect(status()).toMatch(/^Your turn \(O\)\. AI played .+\.$/);
   });
 
   it("moves focus with the arrow keys, wrapping at the edges, with one tab stop", async () => {

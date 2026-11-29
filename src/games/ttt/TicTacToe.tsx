@@ -97,6 +97,9 @@ export function TicTacToe({ aiDelayMs = 450, rng = Math.random }: Props) {
     status = `AI (${ai}) is thinking…`;
   } else {
     status = `Your turn (${state.human}).`;
+    if (state.lastMove !== null && state.board[state.lastMove] === ai) {
+      status += ` AI played ${cellName(state.lastMove)}.`;
+    }
   }
 
   const { you, ai: aiWins, draws } = state.scores;

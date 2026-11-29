@@ -13,3 +13,7 @@ See `src/lib/ttt/minimax.ts` and `src/test/ttt.test.ts`.
 The pattern model is an n-gram over the player's last 1, 2 or 3 moves. After each throw it updates every context length it can form. When it has to predict, it starts at the longest context and only uses a row that has been seen at least twice (`MIN_OBSERVATIONS`). If the long pattern is still rare it backs off to a shorter one, and if none of those are trusted it falls back to the frequency model (how often each move has been played, with Laplace smoothing and a slow decay). That is how it can catch a cycle such as R, P, S, R, P, S without inventing a pattern from a single example.
 
 See `MarkovPredictor` in `src/lib/rps/models.ts`.
+
+## Playing as O
+
+X always moves first, so to play second you let the AI open. The Settings control "Who moves first" stores `you` or `ai` and assigns you X or O (`humanFor` in `src/games/ttt/TicTacToe.tsx`). When the AI has just moved, the live status names the square (`Your turn (O). AI played centre.`), and the why panel, if it is on, explains that same X opening rather than an O reply.
