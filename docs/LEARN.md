@@ -25,3 +25,5 @@ The arcade uses three named gloss themes: Khaki, Graphite and Midnight. Contrast
 The background sheen is off unless you turn it on. The saved choice is `static` or `animated` under `arcade.v1.motion`, and `prefers-reduced-motion` always forces static.
 
 See `src/theme/themes.ts`, `src/lib/storage.ts`, `src/theme/motion.ts` and `src/test/theme.test.tsx`.
+
+`npm run e2e` (`scripts/e2e-shots.mjs`) checks the three themes for axe violations and horizontal overflow at 1280 px and 390 px, and tabs to the motion toggle (with no reduced-motion preference, so the control is not locked).

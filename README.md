@@ -68,10 +68,14 @@ npm run dev          # http://localhost:5173/tictactoe-game/
 npm test             # vitest
 npm run lint && npm run typecheck && npm run format:check
 npm run build
+npx vite preview --port 4173
+npm run e2e          # axe, overflow and motion-toggle keyboard check (needs Chrome)
 ```
 
-`scripts/e2e-shots.mjs` drives a built preview in headless Chrome, takes screenshots of both games in
-all three themes at 1280px and 390px, and runs axe and overflow checks.
+`npm run e2e` (`scripts/e2e-shots.mjs`) drives a built preview in headless Chrome, takes screenshots
+of both games in Khaki, Graphite and Midnight at 1280px and 390px, runs axe and overflow checks, and
+tabs to the motion toggle to turn the sheen on. It needs `vite preview` on port 4173 and a Chrome
+binary (`CHROME`, default `/usr/bin/google-chrome`).
 
 ## Deploying
 

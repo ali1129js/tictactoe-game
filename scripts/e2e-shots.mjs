@@ -1,6 +1,7 @@
-// Headless e2e + screenshot check against `vite preview`. Not part of the build; run by hand:
-//   npm run build && npx vite preview --port 4173 & node scripts/e2e-shots.mjs
-// Needs playwright-core and axe-core installed in <NODE_PATH>/node_modules and a Chrome binary (CHROME).
+// Headless e2e + screenshot check against `vite preview`. Not part of the build; run with:
+//   npm run build && npx vite preview --port 4173 & npm run e2e
+// Needs a Chrome binary (CHROME, default /usr/bin/google-chrome). playwright-core and axe-core
+// are devDependencies.
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -109,6 +110,52 @@ for (const viewport of [
   for (const theme of ["khaki", "graphite", "midnight"]) await run(theme, viewport);
 }
 
+// The theme loop uses reducedMotion so the sheen does not animate under axe. That locks the
+// toggle (disabled buttons are skipped in the tab order), so reachability is checked separately
+// with no reduced-motion preference.
+async function checkMotionToggleKeyboard() {
+  const viewport = { width: 1280, height: 900 };
+  const ctx = await browser.newContext({ viewport, reducedMotion: "no-preference" });
+  await ctx.addInitScript(() => {
+    localStorage.setItem("arcade.v1.theme", JSON.stringify("khaki"));
+    localStorage.setItem("arcade.v1.motion", JSON.stringify("static"));
+  });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => problems.push(`motion-toggle-keyboard: pageerror ${e.message}`));
+  await page.goto(URL_, { waitUntil: "networkidle" });
+
+  const toggle = page.getByRole("button", { name: "Animated background", exact: true });
+  await toggle.waitFor();
+
+  let reached = false;
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press("Tab");
+    const label = await page.evaluate(
+      () => document.activeElement?.getAttribute("aria-label") ?? "",
+    );
+    if (label === "Animated background") {
+      reached = true;
+      break;
+    }
+  }
+  if (!reached) {
+    problems.push("motion-toggle-keyboard: toggle was not reachable by Tab");
+  } else {
+    if ((await toggle.getAttribute("aria-pressed")) !== "false")
+      problems.push("motion-toggle-keyboard: expected aria-pressed false before Space");
+    await page.keyboard.press(" ");
+    const pressed = await toggle.getAttribute("aria-pressed");
+    const motion = await page.evaluate(() => document.documentElement.dataset.motion);
+    if (pressed !== "true" || motion !== "animated")
+      problems.push(
+        `motion-toggle-keyboard: Space did not turn animation on (pressed=${pressed}, data-motion=${motion})`,
+      );
+  }
+  await ctx.close();
+  console.log("motion-toggle-keyboard", reached ? "reachable" : "NOT reachable");
+}
+
+await checkMotionToggleKeyboard();
 await browser.close();
 console.log(problems.length ? `PROBLEMS:\n${problems.join("\n")}` : "e2e: no problems");
 process.exit(problems.length ? 1 : 0);
