@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App";
-import { KEYS, THEME_NAMES } from "../lib/storage";
+import { KEYS, THEME_NAMES, themeSchema } from "../lib/storage";
+import { applyMotion } from "../theme/motion";
 import { THEMES, THEME_LABELS, applyTheme, contrastRatio, preferredTheme } from "../theme/themes";
 
 describe("contrast maths", () => {
@@ -15,7 +16,7 @@ describe("contrast maths", () => {
 
 describe.each(THEME_NAMES)("%s theme contrast", (name) => {
   const t = THEMES[name];
-  const min = name === "contrast" ? 7 : 4.5; // AAA for the high-contrast theme, AA otherwise
+  const min = 4.5; // WCAG AA for text; 3:1 for borders, graphics and focus rings (below)
 
   it("keeps body and muted text readable on the page and on panels", () => {
     for (const text of [t.text, t.textMuted]) {
@@ -62,21 +63,39 @@ describe.each(THEME_NAMES)("%s theme contrast", (name) => {
   });
 });
 
+describe("palette", () => {
+  it("offers exactly Khaki, Graphite and Midnight, with no high-contrast theme", () => {
+    expect([...THEME_NAMES]).toEqual(["khaki", "graphite", "midnight"]);
+    expect(Object.keys(THEMES)).not.toContain("contrast");
+  });
+
+  it("uses the approved gloss backgrounds and text colours", () => {
+    expect(THEMES.khaki).toMatchObject({ bg: "#d8cdae", text: "#2a2418" });
+    expect(THEMES.graphite).toMatchObject({ bg: "#1e2329", surface: "#2a313a", border: "#707a8a" });
+    expect(THEMES.midnight).toMatchObject({ bg: "#1b1428", text: "#ede7f6" });
+  });
+
+  it("keeps Graphite controls (cell borders, toggles) at 3:1 or more against page and tiles", () => {
+    const g = THEMES.graphite;
+    expect(contrastRatio(g.border, g.bg)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(g.border, g.surface)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("theme choice", () => {
   const media = (set: string[]) => (q: string) => ({ matches: set.includes(q) });
 
-  it("follows the operating system on a first visit: more contrast, then dark, else light", () => {
-    expect(preferredTheme(media([]))).toBe("light");
-    expect(preferredTheme(media(["(prefers-color-scheme: dark)"]))).toBe("dark");
-    expect(
-      preferredTheme(media(["(prefers-color-scheme: dark)", "(prefers-contrast: more)"])),
-    ).toBe("contrast");
+  it("follows the operating system on a first visit: dark gives Graphite, otherwise Khaki", () => {
+    expect(preferredTheme(media([]))).toBe("khaki");
+    expect(preferredTheme(media(["(prefers-color-scheme: dark)"]))).toBe("graphite");
+    // More contrast is no longer a theme: it changes nothing.
+    expect(preferredTheme(media(["(prefers-contrast: more)"]))).toBe("khaki");
   });
 
   it("switches theme from the switcher, applies it to the page and remembers it", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("khaki");
     for (const name of THEME_NAMES) {
       await user.click(screen.getByRole("button", { name: THEME_LABELS[name] }));
       expect(document.documentElement.dataset.theme).toBe(name);
@@ -85,15 +104,69 @@ describe("theme choice", () => {
         "true",
       );
     }
-    expect(JSON.parse(localStorage.getItem(KEYS.theme) ?? "null")).toBe("contrast");
+    expect(JSON.parse(localStorage.getItem(KEYS.theme) ?? "null")).toBe("midnight");
     unmount();
     render(<App />);
-    expect(document.documentElement.dataset.theme).toBe("contrast");
+    expect(document.documentElement.dataset.theme).toBe("midnight");
   });
 
   it("ignores a corrupt saved theme", () => {
     localStorage.setItem(KEYS.theme, JSON.stringify("neon"));
     render(<App />);
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("khaki");
+  });
+
+  it.each([
+    ["light", "khaki"],
+    ["dark", "graphite"],
+    ["contrast", "graphite"],
+  ])("maps the old saved theme %s to %s so nothing breaks", (saved, expected) => {
+    localStorage.setItem(KEYS.theme, JSON.stringify(saved));
+    expect(themeSchema.parse(saved)).toBe(expected);
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe(expected);
+  });
+
+  it("does not treat inherited object keys as old themes", () => {
+    expect(themeSchema.safeParse("constructor").success).toBe(false);
+    expect(themeSchema.safeParse("toString").success).toBe(false);
+  });
+});
+
+describe("motion toggle", () => {
+  it("is static by default and the toggle starts unpressed", () => {
+    render(<App />);
+    expect(document.documentElement.dataset.motion).toBe("static");
+    expect(screen.getByRole("button", { name: "Animated background" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("switches to animated, remembers it and can switch back", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole("button", { name: "Animated background" });
+    await user.click(toggle);
+    expect(document.documentElement.dataset.motion).toBe("animated");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(localStorage.getItem(KEYS.motion) ?? "null")).toBe("animated");
+    await user.click(toggle);
+    expect(document.documentElement.dataset.motion).toBe("static");
+  });
+
+  it("lets reduced motion override a saved animated choice", () => {
+    const root = document.createElement("div");
+    const reduced = (q: string) => ({ matches: q.includes("prefers-reduced-motion") });
+    applyMotion("animated", root, reduced);
+    expect(root.dataset.motion).toBe("static");
+    applyMotion("animated", root, () => ({ matches: false }));
+    expect(root.dataset.motion).toBe("animated");
+  });
+
+  it("ignores a corrupt saved motion value", () => {
+    localStorage.setItem(KEYS.motion, JSON.stringify("wild"));
+    render(<App />);
+    expect(document.documentElement.dataset.motion).toBe("static");
   });
 });

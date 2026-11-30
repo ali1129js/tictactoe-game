@@ -46,15 +46,18 @@ Play with the buttons or the keys R / P / S (or 1 / 2 / 3).
 - **Alpha-beta equals minimax**: identical evaluations and best moves in all 5,478 reachable positions; node counts are verified (549,945 for plain minimax from the empty board) and pruning always visits fewer.
 - **The bot beats predictable players**: above 60% against a biased player (70/20/10) and above 60% against a fixed cycle, over 1,000 rounds with seeded randomness (across 30 seeds the biased result was 67–73%, the cycle 99%).
 - **The bot is near 33% against uniform random play**, between 28% and 39% over 3,000 rounds (30 seeds: 32–35%).
-- Themes meet WCAG contrast (AAA 7:1 for High contrast, AA 4.5:1 for Light and Dark, 3:1 for borders and focus rings), settings are validated on load, keyboard play and screen-reader labels work.
+- Themes meet WCAG contrast (AA 4.5:1 for text in Khaki, Graphite and Midnight, 3:1 for borders, controls and focus rings), settings are validated on load, keyboard play and screen-reader labels work.
 
 ## Accessibility
 
 Keyboard: arrow keys move around the board, Enter/Space plays, arrow keys switch game tabs, R/P/S play
 rock-paper-scissors. Squares have names ("top left, empty"), results and AI moves are announced through a
 live region, the chart has a text equivalent, and colour is never the only cue (X and O are letters; move
-verdicts use dashed/dotted borders and words). Three themes (Light, Dark, High contrast) follow your
-operating system on first visit and are remembered. `prefers-reduced-motion` is respected. Axe reports
+verdicts use dashed/dotted borders and words). Three gloss themes (Khaki, Graphite, Midnight) are
+remembered; a dark operating system starts on Graphite, otherwise Khaki. Themes saved by the first release
+still load (light becomes Khaki, dark and the removed High contrast become Graphite). The background is
+static by default; the play/pause button next to the themes turns the animated sheen on, and
+`prefers-reduced-motion` always forces static. Axe reports
 no violations in any theme at 1280px and 390px.
 
 ## Development

@@ -106,7 +106,7 @@ for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  for (const theme of ["light", "dark", "contrast"]) await run(theme, viewport);
+  for (const theme of ["khaki", "graphite", "midnight"]) await run(theme, viewport);
 }
 
 await browser.close();

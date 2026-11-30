@@ -16,48 +16,52 @@ export interface ThemeTokens {
 }
 
 export const THEME_LABELS: Readonly<Record<ThemeName, string>> = {
-  light: "Light",
-  dark: "Dark",
-  contrast: "High contrast",
+  khaki: "Khaki",
+  graphite: "Graphite",
+  midnight: "Midnight",
 };
 
-/** Single source of truth for colours: applied as CSS variables, and checked by the contrast tests. */
+/**
+ * Single source of truth for colours: applied as CSS variables, and checked by the contrast tests.
+ * Backgrounds are the approved gloss palette; accents are Cobalt, Saffron and Jade tuned per theme
+ * so that text and graphics meet WCAG AA (borders, focus rings and graphics 3:1).
+ */
 export const THEMES: Readonly<Record<ThemeName, ThemeTokens>> = {
-  light: {
-    bg: "#eef3f9",
-    surface: "#ffffff",
-    text: "#14202e",
-    textMuted: "#46566a",
-    border: "#66788f",
-    accent: "#1a5ba6",
+  khaki: {
+    bg: "#d8cdae",
+    surface: "#f1ebd9",
+    text: "#2a2418",
+    textMuted: "#554a32",
+    border: "#6a5f44",
+    accent: "#1f49b8",
     onAccent: "#ffffff",
-    accent2: "#9a4a00",
-    focus: "#0b4a99",
-    danger: "#a11d1d",
+    accent2: "#a3213a",
+    focus: "#1b3fa0",
+    danger: "#9c1c32",
   },
-  dark: {
-    bg: "#0e1621",
-    surface: "#172233",
-    text: "#e8eef7",
-    textMuted: "#a9b8cc",
-    border: "#6c7f9b",
-    accent: "#7ab8e8",
-    onAccent: "#0b1420",
-    accent2: "#ffb066",
+  graphite: {
+    bg: "#1e2329",
+    surface: "#2a313a",
+    text: "#e8ecf1",
+    textMuted: "#b3bcc8",
+    border: "#707a8a",
+    accent: "#6f9bff",
+    onAccent: "#0b1220",
+    accent2: "#ffc247",
     focus: "#ffd166",
-    danger: "#ff9d96",
+    danger: "#ff9aa6",
   },
-  contrast: {
-    bg: "#000000",
-    surface: "#000000",
-    text: "#ffffff",
-    textMuted: "#f0f0f0",
-    border: "#ffffff",
-    accent: "#ffe14d",
-    onAccent: "#000000",
-    accent2: "#ff9bd6",
-    focus: "#00e5ff",
-    danger: "#ff9090",
+  midnight: {
+    bg: "#1b1428",
+    surface: "#2a2040",
+    text: "#ede7f6",
+    textMuted: "#b9aecf",
+    border: "#8a7ba6",
+    accent: "#7fa2ff",
+    onAccent: "#0e0a18",
+    accent2: "#4fd6b0",
+    focus: "#ffd166",
+    danger: "#ff9aa6",
   },
 };
 
@@ -67,16 +71,14 @@ export function applyTheme(name: ThemeName, root: HTMLElement = document.documen
   for (const [key, value] of Object.entries(tokens)) {
     root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
   }
-  root.style.colorScheme = name === "light" ? "light" : "dark";
+  root.style.colorScheme = name === "khaki" ? "light" : "dark";
 }
 
-/** First visit: honour the operating system (more contrast, then dark), otherwise light. */
+/** First visit: a dark operating system gets Graphite (the calmer of the two dark themes), otherwise Khaki. */
 export function preferredTheme(
   match: (q: string) => { matches: boolean } = (q) => window.matchMedia(q),
 ): ThemeName {
-  if (match("(prefers-contrast: more)").matches) return "contrast";
-  if (match("(prefers-color-scheme: dark)").matches) return "dark";
-  return "light";
+  return match("(prefers-color-scheme: dark)").matches ? "graphite" : "khaki";
 }
 
 /* WCAG 2.x relative luminance and contrast ratio. */

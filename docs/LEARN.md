@@ -17,3 +17,11 @@ See `MarkovPredictor` in `src/lib/rps/models.ts`.
 ## Playing as O
 
 X always moves first, so to play second you let the AI open. The Settings control "Who moves first" stores `you` or `ai` and assigns you X or O (`humanFor` in `src/games/ttt/TicTacToe.tsx`). When the AI has just moved, the live status names the square (`Your turn (O). AI played centre.`), and the why panel, if it is on, explains that same X opening rather than an O reply.
+
+## Gloss themes and a static default
+
+The arcade uses three named gloss themes: Khaki, Graphite and Midnight. Contrast is tested (AA 4.5:1 for text, 3:1 for controls). Older saves still load: `themeSchema` maps the first-release names light to Khaki and dark or contrast to Graphite, so a returning visitor is not dumped back to the default.
+
+The background sheen is off unless you turn it on. The saved choice is `static` or `animated` under `arcade.v1.motion`, and `prefers-reduced-motion` always forces static.
+
+See `src/theme/themes.ts`, `src/lib/storage.ts`, `src/theme/motion.ts` and `src/test/theme.test.tsx`.

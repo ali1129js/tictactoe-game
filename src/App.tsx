@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { GamePicker } from "./components/GamePicker";
 import { GAME_LABELS } from "./components/games";
 import { Rps } from "./games/rps/Rps";
 import { TicTacToe } from "./games/ttt/TicTacToe";
 import { useStoredState } from "./hooks/useStoredState";
-import { KEYS, gameSchema, themeSchema } from "./lib/storage";
+import { KEYS, gameSchema, motionSchema, themeSchema } from "./lib/storage";
+import { applyMotion } from "./theme/motion";
+import { MotionToggle } from "./theme/MotionToggle";
 import { applyTheme, preferredTheme } from "./theme/themes";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 
@@ -12,7 +14,19 @@ export function App() {
   const [theme, setTheme] = useStoredState(KEYS.theme, themeSchema, preferredTheme());
   const [game, setGame] = useStoredState(KEYS.game, gameSchema, "tictactoe");
 
+  const [motion, setMotion] = useStoredState(KEYS.motion, motionSchema, "static");
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
   useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  useEffect(() => applyMotion(motion), [motion, reduced]);
 
   return (
     <div className="app">
@@ -24,7 +38,10 @@ export function App() {
           <h1 className="app-title">Game Arcade</h1>
           <p className="muted tagline">Two classic games against AI that you can see thinking.</p>
         </div>
-        <ThemeSwitcher value={theme} onChange={setTheme} />
+        <div className="controls">
+          <ThemeSwitcher value={theme} onChange={setTheme} />
+          <MotionToggle value={motion} onChange={setMotion} locked={reduced} />
+        </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
         <GamePicker value={game} onChange={setGame} />

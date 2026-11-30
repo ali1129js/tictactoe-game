@@ -3,13 +3,30 @@ import { DIFFICULTIES } from "./ttt/ai";
 import { MOVES } from "./rps/game";
 import { MODEL_KINDS, ORDERS } from "./rps/models";
 
-export const THEME_NAMES = ["light", "dark", "contrast"] as const;
+export const THEME_NAMES = ["khaki", "graphite", "midnight"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
+
+export const MOTIONS = ["static", "animated"] as const;
+export type Motion = (typeof MOTIONS)[number];
 
 export const GAME_IDS = ["tictactoe", "rps"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
-export const themeSchema = z.enum(THEME_NAMES);
+/**
+ * Themes saved by the first release (light, dark, high contrast) still load: light becomes Khaki,
+ * dark and the removed High contrast theme become Graphite. Unknown values are rejected as before.
+ */
+export const LEGACY_THEMES: Readonly<Record<string, ThemeName>> = {
+  light: "khaki",
+  dark: "graphite",
+  contrast: "graphite",
+};
+
+export const themeSchema = z.preprocess(
+  (v) => (typeof v === "string" && Object.hasOwn(LEGACY_THEMES, v) ? LEGACY_THEMES[v] : v),
+  z.enum(THEME_NAMES),
+) as z.ZodType<ThemeName>;
+export const motionSchema = z.enum(MOTIONS);
 export const gameSchema = z.enum(GAME_IDS);
 
 const orderSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -51,11 +68,17 @@ export const rpsSettingsSchema = z.object({
 export type RpsSettings = z.infer<typeof rpsSettingsSchema>;
 
 export const DEFAULT_TTT: TttSettings = { difficulty: "perfect", first: "you", showWhy: false };
-export const DEFAULT_RPS: RpsSettings = { model: "markov", order: ORDERS[1], showPrediction: true, rounds: [] };
+export const DEFAULT_RPS: RpsSettings = {
+  model: "markov",
+  order: ORDERS[1],
+  showPrediction: true,
+  rounds: [],
+};
 
 /** Versioned keys, so a future shape change can ignore old data instead of crashing on it. */
 export const KEYS = {
   theme: "arcade.v1.theme",
+  motion: "arcade.v1.motion",
   game: "arcade.v1.game",
   ttt: "arcade.v1.ttt",
   rps: "arcade.v1.rps",
