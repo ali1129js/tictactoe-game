@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GamePicker } from "./components/GamePicker";
 import { GAME_LABELS } from "./components/games";
+import { ConnectFour } from "./games/c4/ConnectFour";
 import { Rps } from "./games/rps/Rps";
 import { TicTacToe } from "./games/ttt/TicTacToe";
 import { useStoredState } from "./hooks/useStoredState";
@@ -36,7 +37,7 @@ export function App() {
       <header className="app-header">
         <div>
           <h1 className="app-title">Game Arcade</h1>
-          <p className="muted tagline">Two classic games against AI that you can see thinking.</p>
+          <p className="muted tagline">Three classic games against AI that you can see thinking.</p>
         </div>
         <div className="controls">
           <ThemeSwitcher value={theme} onChange={setTheme} />
@@ -52,12 +53,14 @@ export function App() {
           className="tabpanel"
         >
           <h2 className="game-title">{GAME_LABELS[game]}</h2>
-          {game === "tictactoe" ? <TicTacToe /> : <Rps />}
+          {game === "tictactoe" && <TicTacToe />}
+          {game === "rps" && <Rps />}
+          {game === "connect4" && <ConnectFour />}
         </div>
       </main>
       <footer className="app-footer muted small">
-        Rebuilt in 2026 (originally two 2018 projects). Minimax with alpha-beta pruning, and a bot
-        that learns your habits.
+        Rebuilt in 2026 (originally two 2018 projects), with Connect Four added. Minimax with
+        alpha-beta pruning, a depth-limited Connect Four search, and a bot that learns your habits.
       </footer>
     </div>
   );

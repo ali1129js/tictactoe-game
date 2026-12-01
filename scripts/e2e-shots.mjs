@@ -56,6 +56,7 @@ async function run(theme, viewport) {
       "arcade.v1.ttt",
       JSON.stringify({ difficulty: "perfect", first: "you", showWhy: true }),
     );
+    localStorage.setItem("arcade.v1.c4", JSON.stringify({ level: "hard", first: "you" }));
   }, theme);
   const page = await ctx.newPage();
   const external = new Set();
@@ -97,6 +98,46 @@ async function run(theme, viewport) {
   const labelRps = `${theme}-${viewport.width}-rps`;
   await page.screenshot({ path: `${OUT}/${labelRps}.png`, fullPage: true });
   await check(page, labelRps, viewport);
+
+  // Connect Four, mid-game, played from the keyboard (number keys on the focused board).
+  await page.getByRole("tab", { name: "Connect Four" }).click();
+  const c4Board = page.getByRole("group", { name: "Connect Four board" });
+  await c4Board.waitFor();
+  const c4Discs = () => page.evaluate(() => document.querySelectorAll(".c4-slot.disc").length);
+  await c4Board.getByRole("button").nth(3).focus();
+  for (const key of ["Enter", "3", "5"]) {
+    const before = await c4Discs();
+    await page.keyboard.press(key);
+    await page.waitForFunction(
+      (n) => document.querySelectorAll(".c4-slot.disc").length === n,
+      before + 2,
+    );
+  }
+  await page.getByRole("status").filter({ hasText: "Your turn. AI dropped in column" }).waitFor();
+  const labelC4 = `${theme}-${viewport.width}-c4-mid`;
+  await page.screenshot({ path: `${OUT}/${labelC4}.png`, fullPage: true });
+  await check(page, labelC4, viewport);
+
+  // Play on (always the leftmost open column) until the game ends, then check the finished board.
+  for (let i = 0; i < 30; i++) {
+    const text = (await page.getByRole("status").textContent()) ?? "";
+    if (/wins|draw/.test(text)) break;
+    const open = c4Board.locator('button[aria-disabled="false"]').first();
+    const before = await c4Discs();
+    await open.click();
+    await page.waitForFunction(
+      (n) =>
+        document.querySelectorAll(".c4-slot.disc").length >= n + 2 ||
+        /wins|draw/.test(document.querySelector("[role=status]")?.textContent ?? ""),
+      before,
+    );
+  }
+  const endText = (await page.getByRole("status").textContent()) ?? "";
+  if (!/wins|draw/.test(endText))
+    problems.push(`${theme}-${viewport.width}: Connect Four did not finish (${endText})`);
+  const labelC4End = `${theme}-${viewport.width}-c4-end`;
+  await page.screenshot({ path: `${OUT}/${labelC4End}.png`, fullPage: true });
+  await check(page, labelC4End, viewport);
 
   if (external.size)
     problems.push(`${theme}-${viewport.width}: external requests to ${[...external].join(",")}`);

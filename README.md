@@ -1,7 +1,7 @@
 # Game Arcade
 
-Two classic games against AI you can watch thinking, rebuilt in 2026 from two 2018 projects
-(`tictactoe-game` and `rps-game`). React 19, TypeScript in strict mode, Vite. No backend, no
+Three classic games against AI you can watch thinking: two rebuilt in 2026 from 2018 projects
+(`tictactoe-game` and `rps-game`), plus Connect Four, added in 2026. React 19, TypeScript in strict mode, Vite. No backend, no
 tracking, no external requests.
 
 Live app: https://ali1129js.github.io/tictactoe-game/
@@ -24,6 +24,18 @@ slower losses. Each root move gets its own full-window search, so alpha-beta and
 the same value for every move; pruning only changes how much work is done. From the empty board, plain
 minimax visits 549,945 positions and alpha-beta 34,202 (about 16× fewer).
 
+### Connect Four: a depth-limited search
+
+- **Easy / Medium / Hard** search 2, 4 or 6 plies ahead with alpha-beta pruning (negamax form),
+  columns tried centre-first. Even Easy sees a one-move win or threat.
+- Past the horizon the position is scored by a documented evaluation: +3 per disc in the centre
+  column, +2 for an open run of two, +5 for an open three, and −2 / −6 for the opponent's open twos
+  and threes. A real win inside the horizon outranks any heuristic score, and faster wins rank higher.
+- **Last AI move** shows the column, how many positions were searched, and whether the search sees a
+  forced win or loss.
+- Keyboard: arrow keys, Home and End move between columns, Enter or Space drops a disc, or press 1–7.
+  Your disc is solid or a ring, so colour is never the only cue.
+
 ### Rock-paper-scissors: a bot that learns you
 
 The bot predicts your next move, then plays the move that beats it. Two models, switchable at any time
@@ -40,12 +52,15 @@ Play with the buttons or the keys R / P / S (or 1 / 2 / 3).
 
 ## What the tests prove
 
-`npm test` runs 88 tests, including:
+`npm test` runs 137 tests, including:
 
 - **Minimax never loses**: exhaustively, as X and as O, branching over every opponent move and every equally-good AI move.
 - **Alpha-beta equals minimax**: identical evaluations and best moves in all 5,478 reachable positions; node counts are verified (549,945 for plain minimax from the empty board) and pruning always visits fewer.
 - **The bot beats predictable players**: above 60% against a biased player (70/20/10) and above 60% against a fixed cycle, over 1,000 rounds with seeded randomness (across 30 seeds the biased result was 67–73%, the cycle 99%).
 - **The bot is near 33% against uniform random play**, between 28% and 39% over 3,000 rounds (30 seeds: 32–35%).
+- **Connect Four**: legal moves (full columns, wrong turn, finished game), horizontal, vertical and
+  diagonal wins, a full-board draw, and at every difficulty that the AI takes an immediate win, blocks
+  an immediate horizontal or vertical threat, and prefers winning to blocking.
 - Themes meet WCAG contrast (AA 4.5:1 for text in Khaki, Graphite and Midnight, 3:1 for borders, controls and focus rings), settings are validated on load, keyboard play and screen-reader labels work.
 
 ## Accessibility
@@ -73,7 +88,7 @@ npm run e2e          # axe, overflow and motion-toggle keyboard check (needs Chr
 ```
 
 `npm run e2e` (`scripts/e2e-shots.mjs`) drives a built preview in headless Chrome, takes screenshots
-of both games in Khaki, Graphite and Midnight at 1280px and 390px, runs axe and overflow checks, and
+of all three games (Connect Four mid-game and finished) in Khaki, Graphite and Midnight at 1280px and 390px, runs axe and overflow checks, and
 tabs to the motion toggle to turn the sheen on. It needs `vite preview` on port 4173 and a Chrome
 binary (`CHROME`, default `/usr/bin/google-chrome`).
 
@@ -89,7 +104,8 @@ Actions". The app is built with `base: "/tictactoe-game/"`.
 ```
 src/lib/ttt     engine, minimax + alpha-beta, difficulty levels
 src/lib/rps     moves, predictors (frequency, Markov), bot, simulations
-src/games       the two game screens
+src/lib/c4      Connect Four rules, depth-limited alpha-beta and evaluation
+src/games       the three game screens
 src/theme       theme tokens, contrast maths, switcher
 src/test        tests
 ```

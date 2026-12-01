@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEVELS } from "./c4/ai";
 import { DIFFICULTIES } from "./ttt/ai";
 import { MOVES } from "./rps/game";
 import { MODEL_KINDS, ORDERS } from "./rps/models";
@@ -9,7 +10,7 @@ export type ThemeName = (typeof THEME_NAMES)[number];
 export const MOTIONS = ["static", "animated"] as const;
 export type Motion = (typeof MOTIONS)[number];
 
-export const GAME_IDS = ["tictactoe", "rps"] as const;
+export const GAME_IDS = ["tictactoe", "rps", "connect4"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 /**
@@ -38,6 +39,13 @@ export const tttSettingsSchema = z.object({
   showWhy: z.boolean(),
 });
 export type TttSettings = z.infer<typeof tttSettingsSchema>;
+
+export const c4SettingsSchema = z.object({
+  level: z.enum(LEVELS),
+  /** Who moves first (and so plays X, the solid disc). */
+  first: z.enum(["you", "ai"]),
+});
+export type C4Settings = z.infer<typeof c4SettingsSchema>;
 
 const moveSchema = z.enum(MOVES);
 
@@ -68,6 +76,7 @@ export const rpsSettingsSchema = z.object({
 export type RpsSettings = z.infer<typeof rpsSettingsSchema>;
 
 export const DEFAULT_TTT: TttSettings = { difficulty: "perfect", first: "you", showWhy: false };
+export const DEFAULT_C4: C4Settings = { level: "medium", first: "you" };
 export const DEFAULT_RPS: RpsSettings = {
   model: "markov",
   order: ORDERS[1],
@@ -82,6 +91,7 @@ export const KEYS = {
   game: "arcade.v1.game",
   ttt: "arcade.v1.ttt",
   rps: "arcade.v1.rps",
+  c4: "arcade.v1.c4",
 } as const;
 
 /** Reads and validates a value; anything missing, corrupt or of the wrong shape gives the fallback. */

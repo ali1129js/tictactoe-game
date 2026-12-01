@@ -14,6 +14,21 @@ The pattern model is an n-gram over the player's last 1, 2 or 3 moves. After eac
 
 See `MarkovPredictor` in `src/lib/rps/models.ts`.
 
+## Depth-limited search in Connect Four
+
+Connect Four has about 4.5 trillion positions, so unlike tic-tac-toe the AI cannot search to the end of the game. `chooseColumn` in `src/lib/c4/ai.ts` runs the same alpha-beta idea, written as negamax (one function; the score flips sign each ply because good for one side is bad for the other), but stops after a fixed number of plies: 2 on Easy, 4 on Medium, 6 on Hard (`LEVEL_DEPTH`). Even Easy looks two plies, which is the minimum to see "I can win now" and "they can win next move".
+
+At the horizon the position is scored by `evaluate`, from the side to move's point of view:
+
+- **Win**: a four found inside the search is `WIN_SCORE − plies` (100,000 minus the distance), far above any heuristic total, so a real win always beats a nice-looking position and a faster win beats a slower one.
+- **Centre control**: +3 for every disc in the middle column (`WEIGHTS.CENTRE`). That column is part of more four-cell windows than any other.
+- **Runs of two and three**: every one of the 69 four-cell windows (`LINES` in `src/lib/c4/engine.ts`) that holds only one side's discs counts. Two of mine and two empty is +2, three of mine and one empty is +5. The opponent's windows count the other way, with their threes at −6 instead of −5, so with nothing forced the AI would rather defuse a threat than build an equal one.
+- A window with both colours can never be won and counts 0.
+
+Columns are tried centre-first (`SEARCH_ORDER`: 4, 3, 5, 2, 6, 1, 7 in human numbering). Good moves early mean alpha-beta cuts more branches, and ties go to the more central column, which keeps the AI deterministic and testable.
+
+The tests in `src/test/c4.test.ts` check, at every difficulty, that the AI takes an immediate win, blocks an immediate horizontal and vertical threat, and prefers its own win to a block. The rules tests cover full columns, wrong turns, all four win directions and a full-board draw. `src/test/c4-ui.test.tsx` covers keyboard play (arrows, Home, End, Enter, number keys) and the live status line.
+
 ## Playing as O
 
 X always moves first, so to play second you let the AI open. The Settings control "Who moves first" stores `you` or `ai` and assigns you X or O (`humanFor` in `src/games/ttt/TicTacToe.tsx`). When the AI has just moved, the live status names the square (`Your turn (O). AI played centre.`), and the why panel, if it is on, explains that same X opening rather than an O reply.
@@ -26,4 +41,4 @@ The background sheen is off unless you turn it on. The saved choice is `static` 
 
 See `src/theme/themes.ts`, `src/lib/storage.ts`, `src/theme/motion.ts` and `src/test/theme.test.tsx`.
 
-`npm run e2e` (`scripts/e2e-shots.mjs`) checks the three themes for axe violations and horizontal overflow at 1280 px and 390 px, and tabs to the motion toggle (with no reduced-motion preference, so the control is not locked).
+`npm run e2e` (`scripts/e2e-shots.mjs`) checks all three games, including a Connect Four game played to the end, in the three themes for axe violations and horizontal overflow at 1280 px and 390 px, and tabs to the motion toggle (with no reduced-motion preference, so the control is not locked).

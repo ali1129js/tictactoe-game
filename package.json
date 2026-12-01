@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "Game Arcade: an unbeatable tic-tac-toe (minimax with alpha-beta) and a rock-paper-scissors bot that learns your habits. Strict TypeScript, three themes.",
+  "description": "Game Arcade: an unbeatable tic-tac-toe (minimax with alpha-beta), a rock-paper-scissors bot that learns your habits, and Connect Four (depth-limited alpha-beta). Strict TypeScript, three themes.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
