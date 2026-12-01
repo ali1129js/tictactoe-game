@@ -94,10 +94,11 @@ binary (`CHROME`, default `/usr/bin/google-chrome`).
 
 ## Deploying
 
-`docs/deploy.workflow.yml` is a GitHub Pages workflow (lint, typecheck, test, build, deploy). It lives
-in `docs/` because the credentials used to prepare this branch could not create files in
-`.github/workflows`. To use it, copy it to `.github/workflows/deploy.yml` and set Pages to "GitHub
-Actions". The app is built with `base: "/tictactoe-game/"`.
+`.github/workflows/pages.yml` runs on every push to `master` (and `main`): lint, typecheck, test and
+build, then it deploys `dist` to GitHub Pages. Pull requests run the same checks without deploying.
+The app is built with `base: "/tictactoe-game/"` and is live at
+https://ali1129js.github.io/tictactoe-game/. `docs/deploy.workflow.yml` is an identical leftover
+copy; GitHub only runs the one in `.github/workflows`.
 
 ## Layout
 

@@ -161,6 +161,20 @@ input {
   color: var(--accent);
 }
 
+/* Phones: keep each game name on one line. Slightly smaller label and padding so all three tabs
+   fit a 390 px screen; the desktop tabs above are unchanged. */
+@media (max-width: 480px) {
+  .tabs {
+    gap: 0.25rem;
+  }
+  .tab {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
+
 .game-title {
   margin: 0 0 0.75rem;
   font-size: 1.25rem;
