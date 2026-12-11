@@ -83,14 +83,15 @@ npm run dev          # http://localhost:5173/tictactoe-game/
 npm test             # vitest
 npm run lint && npm run typecheck && npm run format:check
 npm run build
-npx vite preview --port 4173
-npm run e2e          # axe, overflow and motion-toggle keyboard check (needs Chrome)
+npm run e2e          # axe, overflow and motion-toggle keyboard check (run npm run build first; needs Chrome)
 ```
 
 `npm run e2e` (`scripts/e2e-shots.mjs`) drives a built preview in headless Chrome, takes screenshots
 of all three games (Connect Four mid-game and finished) in Khaki, Graphite and Midnight at 1280px and 390px, runs axe and overflow checks, and
-tabs to the motion toggle to turn the sheen on. It needs `vite preview` on port 4173 and a Chrome
-binary (`CHROME`, default `/usr/bin/google-chrome`).
+tabs to the motion toggle to turn the sheen on. It starts `vite preview` on port 4173 itself (unless
+`APP_URL` is set) and stops it afterwards, and needs a Chrome binary (`CHROME`, default
+`/usr/bin/google-chrome`). Screenshots go to `OUT`, or to a temp folder. The `e2e` job in
+`.github/workflows/pages.yml` runs the same check on GitHub for every push and pull request.
 
 ## Deploying
 

@@ -1,7 +1,15 @@
-// Headless e2e + screenshot check against `vite preview`. Not part of the build; run with:
-//   npm run build && npx vite preview --port 4173 & npm run e2e
-// Needs a Chrome binary (CHROME, default /usr/bin/google-chrome). playwright-core and axe-core
-// are devDependencies.
+// Headless e2e + screenshot check: axe, horizontal overflow, tap-target size, console errors and
+// external requests for all three games in Khaki, Graphite and Midnight at 1280 and 390 px, plus a
+// keyboard check of the motion toggle.
+// Runs in CI as the `e2e` job in .github/workflows/pages.yml (the runner's Chrome), and locally with:
+//   npm run build && npm run e2e
+// Unless APP_URL is set, the script starts `vite preview` on the existing build itself and stops it
+// at the end, also on failure. Needs a Chrome binary (CHROME, default /usr/bin/google-chrome).
+// Screenshots go to OUT, or to a temp folder when OUT is not set.
+import { spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -10,9 +18,46 @@ const require = createRequire(
 );
 const { chromium } = require("playwright-core");
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const URL_ = process.env.APP_URL ?? "http://localhost:4173/tictactoe-game/";
-const OUT = process.env.OUT ?? "/workspace/projects/arcade-shots";
+const PORT = 4173;
+const URL_ = process.env.APP_URL ?? "http://localhost:" + PORT + "/tictactoe-game/";
+const OUT = process.env.OUT ?? mkdtempSync(join(tmpdir(), "arcade-e2e-"));
 mkdirSync(OUT, { recursive: true });
+
+let server;
+function stopServer() {
+  if (server && server.exitCode === null) {
+    // npx may hand the signal on late, so stop the whole process group.
+    try {
+      process.kill(-server.pid, "SIGTERM");
+    } catch {
+      server.kill("SIGTERM");
+    }
+  }
+}
+process.on("exit", stopServer);
+process.on("SIGINT", () => process.exit(130));
+process.on("SIGTERM", () => process.exit(143));
+
+if (!process.env.APP_URL) {
+  server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], {
+    stdio: "ignore",
+    detached: true,
+  });
+  let up = false;
+  for (let i = 0; i < 50 && !up; i++) {
+    try {
+      up = (await fetch(URL_)).ok;
+    } catch {
+      /* not up yet */
+    }
+    if (!up) await new Promise((r) => setTimeout(r, 200));
+  }
+  if (!up) {
+    console.error("vite preview did not start on " + URL_ + ". Run npm run build first.");
+    stopServer();
+    process.exit(1);
+  }
+}
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
