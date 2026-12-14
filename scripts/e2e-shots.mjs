@@ -1,5 +1,5 @@
 // Headless e2e + screenshot check: axe, horizontal overflow, tap-target size, console errors and
-// external requests for all three games in Khaki, Graphite and Midnight at 1280 and 390 px, plus a
+// external requests for all three games in Khaki, Graphite and Midnight at 1280, 390 and 360 px, plus a
 // keyboard check of the motion toggle.
 // Runs in CI as the `e2e` job in .github/workflows/pages.yml (the runner's Chrome), and locally with:
 //   npm run build && npm run e2e
@@ -70,6 +70,15 @@ async function check(page, label, viewport) {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   if (overflow > 0) problems.push(`${label}: horizontal overflow ${overflow}px`);
+  // The tab row and the board must not scroll sideways inside themselves either (ARC-11).
+  const inner = await page.evaluate(() =>
+    [".tabs", ".board", ".c4-board"]
+      .map((sel) => document.querySelector(sel))
+      .filter((el) => el !== null)
+      .filter((el) => el.scrollWidth > el.clientWidth)
+      .map((el) => el.className),
+  );
+  if (inner.length) problems.push(`${label}: inner overflow in ${inner.join(", ")}`);
   await page.evaluate(axeSource);
   const axe = await page.evaluate(() =>
     axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }),
@@ -192,6 +201,7 @@ async function run(theme, viewport) {
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
+  { width: 360, height: 740 },
 ]) {
   for (const theme of ["khaki", "graphite", "midnight"]) await run(theme, viewport);
 }

@@ -41,4 +41,8 @@ The background sheen is off unless you turn it on. The saved choice is `static` 
 
 See `src/theme/themes.ts`, `src/lib/storage.ts`, `src/theme/motion.ts` and `src/test/theme.test.tsx`.
 
-`npm run e2e` (`scripts/e2e-shots.mjs`) checks all three games, including a Connect Four game played to the end, in the three themes for axe violations and horizontal overflow at 1280 px and 390 px, and tabs to the motion toggle (with no reduced-motion preference, so the control is not locked).
+`npm run e2e` (`scripts/e2e-shots.mjs`) checks all three games, including a Connect Four game played to the end, in the three themes for axe violations and horizontal overflow at 1280 px, 390 px and 360 px, and tabs to the motion toggle (with no reduced-motion preference, so the control is not locked).
+
+### Why 360 px needed its own fix (ARC-11)
+
+A flex row of `white-space: nowrap` tabs has a minimum width equal to its text. On a dev machine with Noto Sans that fits in 328 px of content; on a GitHub runner the system font is DejaVu Sans, which is wider, so the tabs measured 363 px and pulled every parent in the page 19 px wider than the screen. Only the 360 px check caught it. The fix is a media query for narrow screens only: the tabs share the row equally (`flex: 1 1 0; min-width: 0`) and a long name wraps at its hyphen. Lesson: test with the font your CI uses (point `FONTCONFIG_FILE` at a config that prefers DejaVu Sans), and add the width to the e2e list so the regression cannot return.

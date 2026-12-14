@@ -176,6 +176,24 @@ input {
   }
 }
 
+/* Very narrow phones (360 px class): with a wide system font (DejaVu Sans on GitHub's runners) the
+   three nowrap tabs need more than the screen and stretch the whole page sideways. Let the tabs
+   share the row equally and wrap a long name at its hyphen instead (ARC-11). The 390 px and
+   desktop tabs above are unchanged. */
+@media (max-width: 380px) {
+  .tabs {
+    min-width: 0;
+  }
+  .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+}
+
 .game-title {
   margin: 0 0 0.75rem;
   font-size: 1.25rem;

@@ -73,7 +73,7 @@ remembered; a dark operating system starts on Graphite, otherwise Khaki. Themes 
 still load (light becomes Khaki, dark and the removed High contrast become Graphite). The background is
 static by default; the play/pause button next to the themes turns the animated sheen on, and
 `prefers-reduced-motion` always forces static. Axe reports
-no violations in any theme at 1280px and 390px.
+no violations in any theme at 1280px, 390px and 360px.
 
 ## Development
 
@@ -87,7 +87,7 @@ npm run e2e          # axe, overflow and motion-toggle keyboard check (run npm r
 ```
 
 `npm run e2e` (`scripts/e2e-shots.mjs`) drives a built preview in headless Chrome, takes screenshots
-of all three games (Connect Four mid-game and finished) in Khaki, Graphite and Midnight at 1280px and 390px, runs axe and overflow checks, and
+of all three games (Connect Four mid-game and finished) in Khaki, Graphite and Midnight at 1280px, 390px and 360px, runs axe and overflow checks, and
 tabs to the motion toggle to turn the sheen on. It starts `vite preview` on port 4173 itself (unless
 `APP_URL` is set) and stops it afterwards, and needs a Chrome binary (`CHROME`, default
 `/usr/bin/google-chrome`). Screenshots go to `OUT`, or to a temp folder. The `e2e` job in
